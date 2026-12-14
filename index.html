@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14243a">
+<meta name="description" content="Personal home, office, food and important task manager">
+<link rel="manifest" href="manifest.json">
+<title>DayPilot — Life & Office Manager</title>
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--ink:#182538;--muted:#718096;--line:#e5eaf0;--navy:#14243a;--blue:#3569d4;--teal:#168b80;--orange:#d77b2d;--red:#c84e55;--purple:#7656b8;--shadow:0 8px 28px #1c2b4410}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:20px max(18px,calc((100vw - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:20px;font-weight:800;letter-spacing:.2px}.brand small{display:block;font-size:11px;font-weight:500;color:#b9c7d9;letter-spacing:1.4px;text-transform:uppercase}
+main{max-width:1100px;margin:22px auto;padding:0 16px 90px}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:25px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:650}
+button.secondary{background:#edf2fb;color:#254a91}button.ghost{background:transparent;color:var(--muted);padding:7px}button.danger{background:#fff0f0;color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+.stat{padding:15px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:25px;display:block;margin-top:5px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 12px}.tab{white-space:nowrap;background:#e9edf4;color:#536176}.tab.active{background:var(--navy);color:white}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.8fr);gap:14px}.panel{padding:17px;margin-bottom:14px}.panel h2{font-size:16px;margin:0 0 13px}.row{display:flex;gap:8px;align-items:center}.between{justify-content:space-between}.muted{color:var(--muted)}.tiny{font-size:12px}
+form .fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);min-width:0}textarea{min-height:72px;resize:vertical}.wide{grid-column:1/-1}.form-actions{display:flex;gap:8px;margin-top:10px}
+.task{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.task:last-child{border-bottom:0}.task input[type=checkbox]{width:18px;height:18px;margin-top:3px;accent-color:var(--teal)}.taskbody{flex:1;min-width:0}.taskname{font-weight:650;overflow-wrap:anywhere}.done .taskname{text-decoration:line-through;color:#97a1af}.meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px;color:var(--muted);font-size:11px}.pill{padding:3px 7px;border-radius:20px;background:#eef2f7;color:#58677b;font-size:11px}.priority-high{background:#fff0ed;color:#b74d3c}.priority-medium{background:#fff6e8;color:#a96a1e}.priority-low{background:#eaf6f2;color:#247767}
+.empty{text-align:center;padding:28px 10px;color:var(--muted)}.meal{padding:10px 0;border-bottom:1px solid var(--line)}.meal:last-child{border:0}.meal strong{display:block}.meal input{margin-top:6px}
+
+.quick{display:flex;gap:7px;flex-wrap:wrap}.quick button{font-size:12px;padding:8px 10px}
+.template-select{border:1px solid #dce4ef;background:#f7f9fc;color:#31435b}
+.reminder-field{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #dfe6f0;border-radius:10px;background:#f8faff}
+.reminder-field input[type=checkbox]{width:18px;height:18px;accent-color:var(--purple)}
+.reminder-pill{background:#f1ecfb;color:#6545a2}
+.notice{padding:11px 13px;border-radius:11px;background:#f1ecfb;color:#59418b;font-size:12px;margin-top:10px}
+.task-actions{display:flex;gap:2px}
+
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}header{padding:16px}.stat strong{font-size:22px}main{margin:16px auto}.panel{padding:14px}}
+@media(max-width:390px){form .fields{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><div class="brand">DayPilot <small>Life & Office Manager</small></div><div class="tiny" id="connection">Local mode</div></header>
+<main>
+ <div class="topline"><div><h1 id="greeting">Your day, organised.</h1><div class="sub" id="today"></div></div><button id="installBtn" class="secondary" hidden>Install app</button></div>
+
+ <div class="grid">
+  <div class="stat"><span>Due today</span><strong id="dueCount">0</strong></div>
+  <div class="stat"><span>Completed</span><strong id="doneCount">0</strong></div>
+  <div class="stat"><span>High priority</span><strong id="highCount">0</strong></div>
+  <div class="stat"><span>Pending overall</span><strong id="pendingCount">0</strong></div>
+ </div>
+ <nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="all">Overview</button><button class="tab" data-tab="home">Home chores</button><button class="tab" data-tab="office">Office work</button><button class="tab" data-tab="food">Food & meals</button><button class="tab" data-tab="important">Important</button><button class="tab" data-tab="reminders">Reminders</button><button class="tab" data-tab="timetable">Daily timetable</button><button class="tab" data-tab="weekly">Weekly report</button>
+ </nav>
+ <section id="taskArea">
+  <div class="layout">
+   <div class="panel">
+    <div class="row between"><h2 id="listTitle">Tasks</h2><select id="filter" style="width:auto;padding:7px"><option value="all">All status</option><option value="open">Pending</option><option value="done">Completed</option></select></div>
+    <div id="taskList"></div>
+   </div>
+   <div>
+    <div class="panel">
+     <h2 id="formTitle">Add a task</h2>
+     <form id="taskForm">
+      <div class="fields">
+       <select id="taskTemplate" class="wide template-select">
+        <option value="">Choose a ready-made template…</option>
+        <optgroup label="Home & personal">
+         <option value="water">Daily water arrangement</option><option value="cooking">Meal preparation</option><option value="cleaning">Quick home reset</option><option value="laundry">Laundry / ironing</option><option value="groceries">Grocery purchase</option><option value="exercise">Exercise session</option><option value="bills">Pay a bill</option>
+        </optgroup>
+        <optgroup label="Office – Postal Division">
+         <option value="office_review">Daily office review</option><option value="ticket">IT complaint / ticket follow-up</option><option value="report">Submit report / return</option><option value="staff">Staff coordination / circular</option><option value="network">Office network / system check</option><option value="aadhaar">Aadhaar camp / transaction review</option><option value="pending">Pending case follow-up</option>
+        </optgroup>
+        <optgroup label="Important">
+         <option value="appointment">Appointment / meeting</option><option value="deadline">Important deadline</option><option value="personal">Personal commitment</option>
+        </optgroup>
+       </select>
+       <input id="taskTitle" class="wide" required maxlength="120" placeholder="What needs to be done?">
+       <select id="category"><option value="home">Home chore</option><option value="office">Office work</option><option value="food">Food</option><option value="important">Important</option></select>
+       <select id="priority"><option value="medium">Medium priority</option><option value="high">High priority</option><option value="low">Low priority</option></select>
+       <input id="dueDate" type="date" aria-label="Due date">
+       <input id="dueTime" type="time" aria-label="Due time">
+       <input id="duration" type="number" min="5" max="480" step="5" value="30" aria-label="Estimated duration in minutes" placeholder="Duration (minutes)">
+       <label class="reminder-field wide"><input id="reminderEnabled" type="checkbox" checked><span><strong>Set alarm & reminder</strong><small class="muted" style="display:block">Native Android alarm, including when DayPilot is closed</small></span></label>
+       <input id="reminderAt" class="wide" type="datetime-local" aria-label="Reminder date and time">
+       <input id="repeat" class="wide" placeholder="Repeat (e.g. daily, weekly) — optional">
+       <textarea id="notes" class="wide" placeholder="Notes / reference / details"></textarea>
+      </div>
+      <div class="form-actions"><button type="submit" id="saveTask">Save task</button><button type="button" class="secondary" id="clearForm">Clear</button></div>
+      <div class="notice">Android APK: reminders are scheduled by the native notification service. Allow notifications and exact alarms when Android asks. Browser/PWA mode still uses best-effort reminders while open.</div>
+     </form>
+    </div>
+    <div class="panel">
+     <div class="row between"><h2>Notification settings</h2><span id="notifyStatus" class="pill">Not enabled</span></div>
+     <div class="tiny muted">Android APK: enable notification and exact-alarm access for scheduled reminders. Web version: alerts work only while the app is active.</div>
+     <button class="secondary" id="enableNotifications" style="margin-top:10px">Enable notifications</button>
+     <button class="ghost" id="testAlarm" style="margin-top:10px">Test alert</button>
+    </div>
+    <div class="panel">
+     <h2>Quick add</h2><div class="quick">
+      <button class="secondary" data-quick="Bring water">Bring water</button><button class="secondary" data-quick="Prepare dinner">Prepare dinner</button><button class="secondary" data-quick="Review office pending cases">Review office cases</button><button class="secondary" data-quick="Plan tomorrow">Plan tomorrow</button>
+     </div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section id="plannerArea" hidden>
+  <div class="panel" id="timetablePanel">
+   <div class="row between"><div><h2>Daily timetable</h2><div class="tiny muted">Auto-arrange pending tasks into a practical sequence. You can adjust the start time and available hours.</div></div><button id="autoScheduleBtn">Build today's plan</button></div>
+   <div class="fields" style="margin:12px 0"><label class="tiny muted">Planning starts<input id="planStart" type="time" value="06:00"></label><label class="tiny muted">Planning ends<input id="planEnd" type="time" value="23:00"></label></div>
+   <div id="scheduleList"><div class="empty">Build a plan to see your suggested timetable.</div></div>
+   <div class="notice">Automatic scheduling is a suggested plan based on priority, due date and estimated duration. It does not move calendar events or guarantee background alarms.</div>
+  </div>
+  <div class="panel" id="weeklyPanel">
+   <div class="row between"><div><h2>Weekly performance</h2><div class="tiny muted" id="weekRange"></div></div><button class="secondary" id="refreshReportBtn">Refresh report</button></div>
+   <div class="grid" style="margin-top:12px"><div class="stat"><span>Tasks completed</span><strong id="weekDone">0</strong></div><div class="stat"><span>Tasks created</span><strong id="weekCreated">0</strong></div><div class="stat"><span>Completion rate</span><strong id="weekRate">0%</strong></div><div class="stat"><span>Still pending</span><strong id="weekPending">0</strong></div></div>
+   <div id="categoryReport"></div>
+  </div>
+ </section>
+ <section id="foodArea" hidden>
+  <div class="layout">
+   <div class="panel"><h2>Meal plan</h2><div class="tiny muted">Plan meals for today. Changes are saved automatically on this device.</div>
+    <div id="mealInputs"></div>
+   </div>
+   <div class="panel"><h2>Grocery list</h2><form id="groceryForm" class="row"><input id="groceryItem" required placeholder="Add grocery item"><button>Add</button></form><div id="groceryList" style="margin-top:10px"></div></div>
+  </div>
+ </section>
+ <section class="panel" style="margin-top:14px">
+  <div class="row between"><div><h2 style="margin-bottom:3px">Data & backup</h2><div class="tiny muted">Export a copy before changing devices or clearing browser data.</div></div><button class="secondary" id="exportBtn">Export JSON</button></div>
+  <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="ghost" id="importBtn">Import backup</button><input id="importFile" type="file" accept="application/json" hidden><span class="tiny muted">Storage: IndexedDB on this device</span></div>
+ </section>
+ <footer>DayPilot · Personal productivity workspace · All records are stored locally in IndexedDB on this device.</footer>
+</main>
+
+<script>
+// All application records are stored locally in IndexedDB. No cloud account is used.
+let db = null, tasks = [], meals = {breakfast:"",lunch:"",snack:"",dinner:""}, groceries = [], activeTab="all", editingId=null;
+const alertedReminders = new Set();
+const templateData = {
+ water:{title:"Bring / arrange water",category:"home",priority:"medium",notes:"Check drinking water and refill containers."},
+ cooking:{title:"Prepare meals",category:"food",priority:"medium",notes:"Plan and prepare the required meals."},
+ cleaning:{title:"Quick home reset",category:"home",priority:"low",notes:"Tidy rooms, clear surfaces and organise essentials."},
+ laundry:{title:"Laundry and ironing",category:"home",priority:"low",notes:"Wash, dry, fold and prepare clothes."},
+ groceries:{title:"Purchase groceries",category:"food",priority:"medium",notes:"Check grocery list before leaving."},
+ exercise:{title:"Exercise session",category:"important",priority:"medium",notes:"Complete planned physical activity."},
+ bills:{title:"Pay bill / recharge",category:"important",priority:"high",notes:"Verify amount and save payment confirmation."},
+ office_review:{title:"Daily Postal Division office review",category:"office",priority:"high",notes:"Review pending items, urgent correspondence, reports and follow-ups."},
+ ticket:{title:"Follow up IT complaint / ticket",category:"office",priority:"high",notes:"Record ticket number, office, issue, last action and next follow-up."},
+ report:{title:"Prepare and submit report / return",category:"office",priority:"high",notes:"Verify figures, check completeness and submit before deadline."},
+ staff:{title:"Staff coordination / circulate instructions",category:"office",priority:"medium",notes:"Circulate instructions to concerned offices/staff and monitor compliance."},
+ network:{title:"Check office network and systems",category:"office",priority:"medium",notes:"Check connectivity, APT 2.0, Finacle, biometric devices and reported faults."},
+ aadhaar:{title:"Aadhaar camp / transaction review",category:"office",priority:"high",notes:"Confirm arrangements, connectivity, operator readiness and transaction report."},
+ pending:{title:"Review pending case and take follow-up action",category:"office",priority:"high",notes:"Check reference number, pending authority, due date and next action."},
+ appointment:{title:"Appointment / meeting",category:"important",priority:"high",notes:"Confirm time, location and documents required."},
+ deadline:{title:"Important deadline",category:"important",priority:"high",notes:"Complete and verify the deliverable before the deadline."},
+ personal:{title:"Personal commitment",category:"important",priority:"medium",notes:""}
+};
+const $ = id => document.getElementById(id);
+const localDate = d => {const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");};
+const today = localDate(new Date());
+$("today").textContent = new Date().toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+$("dueDate").value = today;
+function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open("DayPilotDB",2);request.onupgradeneeded=()=>{const d=request.result;if(!d.objectStoreNames.contains("tasks"))d.createObjectStore("tasks",{keyPath:"id"});if(!d.objectStoreNames.contains("meals"))d.createObjectStore("meals",{keyPath:"id"});if(!d.objectStoreNames.contains("groceries"))d.createObjectStore("groceries",{keyPath:"id"});if(!d.objectStoreNames.contains("settings"))d.createObjectStore("settings",{keyPath:"id"});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
+async function saveLocal(){if(!db)return;return new Promise((resolve,reject)=>{const tx=db.transaction(["tasks","meals","groceries"],"readwrite");const ts=tx.objectStore("tasks"),ms=tx.objectStore("meals"),gs=tx.objectStore("groceries");ts.clear();tasks.forEach(t=>ts.put(t));ms.put({id:"current",...meals});gs.clear();groceries.forEach(g=>gs.put(g));tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});}
+async function loadLocal(){db=await openDatabase();return new Promise((resolve,reject)=>{const tx=db.transaction(["tasks","meals","groceries"],"readonly");const tr=tx.objectStore("tasks").getAll(),mr=tx.objectStore("meals").get("current"),gr=tx.objectStore("groceries").getAll();tx.oncomplete=()=>{tasks=tr.result||[];if(mr.result){const {id,...storedMeals}=mr.result;meals={...meals,...storedMeals};}groceries=gr.result||[];resolve();};tx.onerror=()=>reject(tx.error);});}
+function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();}
+function categoryName(c){return {home:"Home",office:"Office",food:"Food",important:"Important"}[c]||c;}
+function visibleTasks(){let a=tasks.filter(t=>activeTab==="all"||t.category===activeTab||(activeTab==="reminders"&&t.reminderEnabled&&t.reminderAt));if(activeTab==="reminders")a=a.filter(t=>!t.done);const f=$("filter").value;if(f==="open")a=a.filter(t=>!t.done);if(f==="done")a=a.filter(t=>t.done);return a.sort((x,y)=>(x.done-y.done)||(x.due||"9999").localeCompare(y.due||"9999")||({high:0,medium:1,low:2}[x.priority]-{high:0,medium:1,low:2}[y.priority]));}
+function render(){
+ const open=tasks.filter(t=>!t.done);$("dueCount").textContent=open.filter(t=>t.due===today).length;$("doneCount").textContent=tasks.filter(t=>t.done).length;$("highCount").textContent=open.filter(t=>t.priority==="high").length;$("pendingCount").textContent=open.length;
+ $("taskArea").hidden=["food","timetable","weekly"].includes(activeTab);$("foodArea").hidden=activeTab!=="food";$("plannerArea").hidden=!["timetable","weekly"].includes(activeTab);$("timetablePanel").hidden=activeTab!=="timetable";$("weeklyPanel").hidden=activeTab!=="weekly";
+ $("listTitle").textContent=activeTab==="all"?"All tasks":activeTab==="reminders"?"Upcoming reminders":categoryName(activeTab)+" tasks";
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===activeTab));
+ const arr=visibleTasks();$("taskList").innerHTML=arr.length?arr.map(t=>`<div class="task ${t.done?"done":""}"><input type="checkbox" ${t.done?"checked":""} data-check="${t.id}"><div class="taskbody"><div class="taskname">${esc(t.title)}</div><div class="meta"><span class="pill">${categoryName(t.category)}</span><span class="pill priority-${t.priority}">${t.priority}</span>${t.due?`<span>${t.due}${t.time?" · "+t.time:""}</span>`:""}${t.repeat?`<span>↻ ${esc(t.repeat)}</span>`:""}${t.reminderEnabled&&t.reminderAt?`<span class="pill reminder-pill">⏰ ${new Date(t.reminderAt).toLocaleString()}</span>`:""}</div>${t.notes?`<div class="tiny muted" style="margin-top:5px">${esc(t.notes)}</div>`:""}</div><button class="ghost" data-edit="${t.id}" aria-label="Edit">Edit</button><button class="ghost" data-delete="${t.id}" aria-label="Delete">×</button></div>`).join(""):'<div class="empty">No tasks here. Add one using the form.</div>';
+ renderMeals();renderGroceries();if(activeTab==="weekly")renderWeeklyReport();if(activeTab==="timetable")renderSchedule();
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function resetForm(){editingId=null;$("taskForm").reset();$("duration").value=30;$("dueDate").value=today;$("reminderEnabled").checked=true;$("taskTemplate").value="";$("saveTask").textContent="Save task";$("formTitle").textContent="Add a task";}
+$("taskForm").addEventListener("submit",async e=>{e.preventDefault();const item={id:editingId||uid(),title:$("taskTitle").value.trim(),category:$("category").value,priority:$("priority").value,due:$("dueDate").value,time:$("dueTime").value,duration:Math.max(5,Math.min(480,Number($("duration").value)||30)),reminderEnabled:$("reminderEnabled").checked,reminderAt:$("reminderAt").value,repeat:$("repeat").value.trim(),notes:$("notes").value.trim(),done:false,updated_at:new Date().toISOString()};if(editingId){const old=tasks.find(t=>t.id===editingId);item.done=old?.done||false;item.created_at=old?.created_at||item.updated_at;item.completed_at=old?.completed_at||"";tasks=tasks.map(t=>t.id===editingId?item:t);}else{item.created_at=item.updated_at;tasks.push(item);}await saveLocal();await syncNativeReminders();resetForm();render();checkReminders();});
+$("clearForm").onclick=resetForm;
+$("taskTemplate").onchange=()=>{const t=templateData[$("taskTemplate").value];if(!t)return;$("taskTitle").value=t.title;$("category").value=t.category;$("priority").value=t.priority;$("notes").value=t.notes;$("dueDate").value=today;$("reminderEnabled").checked=true;if(!$("reminderAt").value){const d=new Date(Date.now()+30*60000);$("reminderAt").value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}};
+$("taskList").addEventListener("click",async e=>{const id=e.target.dataset.edit||e.target.dataset.delete;if(e.target.dataset.check){const t=tasks.find(x=>x.id===e.target.dataset.check);t.done=e.target.checked;t.updated_at=new Date().toISOString();t.completed_at=t.done?t.updated_at:"";await saveLocal();await syncNativeReminders();render();return;}if(e.target.dataset.delete){tasks=tasks.filter(t=>t.id!==id);await saveLocal();await syncNativeReminders();render();return;}if(e.target.dataset.edit){const t=tasks.find(x=>x.id===id);editingId=id;$("taskTitle").value=t.title;$("category").value=t.category;$("priority").value=t.priority;$("dueDate").value=t.due||"";$("dueTime").value=t.time||"";$("duration").value=t.duration||30;$("reminderEnabled").checked=!!t.reminderEnabled;$("reminderAt").value=t.reminderAt||"";$("repeat").value=t.repeat||"";$("notes").value=t.notes||"";$("saveTask").textContent="Save changes";$("formTitle").textContent="Edit task";window.scrollTo({top:0,behavior:"smooth"});}});
+$("tabs").onclick=e=>{if(e.target.dataset.tab){activeTab=e.target.dataset.tab;render();}};
+function minutesToTime(m){return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
+function timeToMinutes(v){const [h,m]=String(v||"00:00").split(":").map(Number);return h*60+m;}
+function renderSchedule(){
+ const start=timeToMinutes($("planStart").value),end=timeToMinutes($("planEnd").value);let cursor=Math.max(start,Math.ceil((new Date().getHours()*60+new Date().getMinutes())/15)*15);
+ const pending=tasks.filter(t=>!t.done&&(!t.due||t.due<=today)).sort((a,b)=>({high:0,medium:1,low:2}[a.priority]??1)-({high:0,medium:1,low:2}[b.priority]??1)||(a.due||"9999").localeCompare(b.due||"9999")||(a.time||"99:99").localeCompare(b.time||"99:99"));
+ if(cursor>=end){$("scheduleList").innerHTML='<div class="empty">The selected planning window has ended for today. Change the start time to build a full-day plan.</div>';return;}
+ const rows=[];pending.forEach(t=>{let mins=Math.max(5,Math.min(480,Number(t.duration)||30));let fixed=t.time?timeToMinutes(t.time):null;if(fixed!==null&&fixed>=cursor&&fixed<end){if(fixed>cursor)rows.push({gap:true,start:cursor,end:fixed});cursor=fixed;}if(cursor+mins<=end){rows.push({task:t,start:cursor,end:cursor+mins});cursor+=mins;}});
+ $("scheduleList").innerHTML=rows.length?rows.map(r=>r.gap?`<div class="meta" style="padding:7px 0">${minutesToTime(r.start)}–${minutesToTime(r.end)} · Buffer / free time</div>`:`<div class="task"><div class="taskbody"><div class="taskname">${minutesToTime(r.start)}–${minutesToTime(r.end)} · ${esc(r.task.title)}</div><div class="meta"><span class="pill">${categoryName(r.task.category)}</span><span class="pill priority-${r.task.priority}">${r.task.priority}</span><span>${r.end-r.start} min</span></div></div></div>`).join(""):'<div class="empty">No eligible pending tasks to schedule.</div>';
+}
+function renderWeeklyReport(){
+ const now=new Date(),from=new Date(now);from.setDate(now.getDate()-6);from.setHours(0,0,0,0);const to=new Date(now);to.setHours(23,59,59,999);
+ const inWeek=d=>{if(!d)return false;const x=new Date(d);return x>=from&&x<=to;};const created=tasks.filter(t=>inWeek(t.created_at||t.updated_at));const completed=tasks.filter(t=>t.done&&inWeek(t.completed_at||t.updated_at));const completedFromCreated=created.filter(t=>t.done&&inWeek(t.completed_at||t.updated_at));const pending=tasks.filter(t=>!t.done&&inWeek(t.created_at||t.updated_at));
+ $("weekRange").textContent=from.toLocaleDateString()+" – "+to.toLocaleDateString();$("weekDone").textContent=completed.length;$("weekCreated").textContent=created.length;$("weekRate").textContent=(created.length?Math.round(completedFromCreated.length/created.length*100):0)+"%";$("weekPending").textContent=pending.length;
+ const cats=["home","office","food","important"];$("categoryReport").innerHTML='<h3 style="font-size:14px;margin:18px 0 8px">Completed by category</h3>'+cats.map(c=>{const n=completed.filter(t=>t.category===c).length;return `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${categoryName(c)}</span><strong>${n}</strong></div>`;}).join("");
+}
+$("autoScheduleBtn").onclick=renderSchedule;$("planStart").onchange=renderSchedule;$("planEnd").onchange=renderSchedule;$("refreshReportBtn").onclick=renderWeeklyReport;
+$("filter").onchange=render;
+document.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>{$("taskTitle").value=b.dataset.quick;$("category").value=b.dataset.quick.includes("office")||b.dataset.quick.includes("cases")?"office":"home";$("dueDate").value=today;});
+function renderMeals(){$("mealInputs").innerHTML=["breakfast","lunch","snack","dinner"].map(m=>`<div class="meal"><strong>${m[0].toUpperCase()+m.slice(1)}</strong><input data-meal="${m}" value="${esc(meals[m]||"")}" placeholder="What will you eat?"></div>`).join("");}
+$("mealInputs").addEventListener("input",e=>{if(e.target.dataset.meal){meals[e.target.dataset.meal]=e.target.value;saveLocal();}});
+$("groceryForm").onsubmit=e=>{e.preventDefault();groceries.push({id:uid(),name:$("groceryItem").value.trim(),done:false});$("groceryItem").value="";saveLocal();renderGroceries();};
+function renderGroceries(){$("groceryList").innerHTML=groceries.length?groceries.map(g=>`<div class="task"><input type="checkbox" data-gcheck="${g.id}" ${g.done?"checked":""}><div class="taskbody ${g.done?"done":""}">${esc(g.name)}</div><button class="ghost" data-gdel="${g.id}">×</button></div>`).join(""):'<div class="empty">Your grocery list is empty.</div>';}
+$("groceryList").onclick=e=>{if(e.target.dataset.gcheck){const g=groceries.find(x=>x.id===e.target.dataset.gcheck);g.done=e.target.checked;}if(e.target.dataset.gdel)groceries=groceries.filter(x=>x.id!==e.target.dataset.gdel);saveLocal();renderGroceries();};
+$("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({tasks,meals,groceries,version:2},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="daypilot-backup.json";a.click();URL.revokeObjectURL(a.href);};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tasks))throw Error();tasks=d.tasks;meals=d.meals||meals;groceries=d.groceries||[];tasks=tasks.map(t=>({...t,created_at:t.created_at||t.updated_at||new Date().toISOString()}));await saveLocal();await syncNativeReminders();render();checkReminders();alert("Backup imported.");}catch(err){alert("Could not read this backup file.");}};
+
+
+function updateNotificationStatus(){
+ const native=nativeLocalNotifications();if(native){$("notifyStatus").textContent="Native Android alarms";$("enableNotifications").textContent="Check alarm permissions";return;}
+ const supported="Notification" in window;
+ $("notifyStatus").textContent=!supported?"Unsupported":Notification.permission==="granted"?"Enabled":Notification.permission==="denied"?"Blocked":"Not enabled";
+ $("enableNotifications").textContent=Notification.permission==="granted"?"Notifications enabled":"Enable notifications";
+}
+const nativeLocalNotifications=()=>window.Capacitor?.isNativePlatform?.()?window.Capacitor?.Plugins?.LocalNotifications:null;
+function nativeReminderId(taskId){let h=2166136261;for(let i=0;i<String(taskId).length;i++){h^=String(taskId).charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)%2000000000+1000;}
+async function enableNotifications(){
+ const native=nativeLocalNotifications();
+ if(native){
+  try{
+   let permission=await native.checkPermissions();
+   if(permission.display!=="granted")permission=await native.requestPermissions();
+   if(permission.display!=="granted"){alert("Allow notifications for DayPilot in Android settings.");return;}
+   try{await native.createChannel({id:"daypilot-reminders",name:"DayPilot reminders",description:"Personal and office task alarms",importance:5,vibration:true,lights:true});}catch(e){}
+   let exact=await native.checkExactNotificationSetting();
+   if(exact.exact_alarm!=="granted"){
+    await native.changeExactNotificationSetting();
+    exact=await native.checkExactNotificationSetting();
+   }
+   await syncNativeReminders();
+   updateNotificationStatus();
+   alert(exact.exact_alarm==="granted"?"Android reminders are enabled with exact alarm access.":"Notifications are enabled. Exact alarm access is not enabled; Android may deliver reminders late.");
+  }catch(err){console.error(err);alert("Could not enable native reminders. Check DayPilot permissions in Android settings.");}
+  return;
+ }
+ if(!("Notification" in window)){alert("This browser does not support web notifications.");return;}
+ const permission=await Notification.requestPermission();updateNotificationStatus();
+ if(permission==="granted"){notify("DayPilot reminders are enabled","Web alerts work while the app is active. Install the Android APK for native alarms.");}
+}
+async function syncNativeReminders(){
+ const native=nativeLocalNotifications();if(!native)return;
+ try{
+  try{await native.createChannel({id:"daypilot-reminders",name:"DayPilot reminders",description:"Personal and office task alarms",importance:5,vibration:true,lights:true});}catch(e){}
+  const pending=await native.getPending();
+  if(pending.notifications?.length)await native.cancel({notifications:pending.notifications.map(n=>({id:n.id}))});
+  const now=Date.now();
+  const notifications=tasks.filter(t=>!t.done&&t.reminderEnabled&&t.reminderAt).map(t=>({task:t,at:new Date(t.reminderAt)})).filter(x=>Number.isFinite(x.at.getTime())&&x.at.getTime()>now).map(x=>({id:nativeReminderId(x.task.id),title:"DayPilot reminder",body:x.task.title,largeBody:x.task.notes||x.task.title,channelId:"daypilot-reminders",schedule:{at:x.at,allowWhileIdle:true},extra:{taskId:x.task.id}}));
+  if(notifications.length)await native.schedule({notifications});
+  const status=$("notifyStatus");if(status)status.textContent="Native alarms scheduled: "+notifications.length;
+ }catch(err){console.error("Native reminder sync failed",err);}
+}
+function notify(title,body){
+ if("serviceWorker" in navigator && Notification.permission==="granted"){
+  navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:"daypilot-"+Date.now(),icon:"",vibrate:[250,120,250]})).catch(()=>new Notification(title,{body}));
+ }else if(Notification.permission==="granted"){new Notification(title,{body});}
+}
+function alarmTone(){
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.35);o.onended=()=>c.close();}catch(e){}
+ if(navigator.vibrate)navigator.vibrate([250,120,250]);
+}
+function checkReminders(){
+ if(nativeLocalNotifications())return;
+ const now=Date.now();
+ tasks.forEach(t=>{
+  if(t.done||!t.reminderEnabled||!t.reminderAt)return;
+  const when=new Date(t.reminderAt).getTime();
+  if(Number.isFinite(when)&&when<=now&&!alertedReminders.has(t.id)){
+   alertedReminders.add(t.id);
+   if(Notification.permission==="granted"){notify("DayPilot reminder",t.title);alarmTone();}
+   else if(document.visibilityState==="visible"){alarmTone();$("notifyStatus").textContent="Allow notifications";}
+  }
+ });
+}
+$("enableNotifications").onclick=enableNotifications;
+$("testAlarm").onclick=async()=>{const native=nativeLocalNotifications();if(native){await enableNotifications();const at=new Date(Date.now()+15000);try{await native.schedule({notifications:[{id:2147483000,title:"DayPilot test alarm",body:"Native Android alarm test",channelId:"daypilot-reminders",schedule:{at,allowWhileIdle:true}}]});alert("A test alarm is scheduled for 15 seconds from now.");}catch(e){console.error(e);alert("Test alarm could not be scheduled. Check notification and exact-alarm permissions.");}}else if("Notification" in window&&Notification.permission==="granted"){notify("DayPilot test alert","Notifications and reminder alerts are working.");alarmTone();}else{enableNotifications();}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkReminders();});
+window.addEventListener("focus",checkReminders);
+setInterval(checkReminders,15000);
+$("connection").textContent="Device storage · IndexedDB";updateNotificationStatus();
+loadLocal().then(async()=>{render();checkReminders();await syncNativeReminders();}).catch(err=>{console.error(err);$("connection").textContent="Storage unavailable";alert("IndexedDB could not be opened in this browser.");});
+if("serviceWorker" in navigator && location.protocol.startsWith("http") && !window.Capacitor?.isNativePlatform?.())navigator.serviceWorker.register("./sw.js").catch(()=>{});
+let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").hidden=false;});$("installBtn").onclick=async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null;$("installBtn").hidden=true;}};
+</script>
+</body></html>

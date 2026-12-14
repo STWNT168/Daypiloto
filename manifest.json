@@ -1,0 +1,9 @@
+{
+  "name": "DayPilot \u2014 Life & Office Manager",
+  "short_name": "DayPilot",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f8",
+  "theme_color": "#14243a",
+  "description": "Manage home chores, office work, meals and important tasks."
+}
