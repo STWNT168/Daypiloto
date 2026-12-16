@@ -4,7 +4,7 @@ const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'www');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-for (const file of ['index.html', 'manifest.json', 'sw.js']) {
+for (const file of ['index.html', 'manifest.json', 'sw.js', 'scheduler.js']) {
   fs.copyFileSync(path.join(root, file), path.join(out, file));
 }
 console.log('Prepared DayPilot web assets in www/');
