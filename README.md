@@ -1,72 +1,76 @@
-# DayPilot — Personal & Office Management Dashboard
+# DayPilot
 
-DayPilot is an offline-first Android-ready dashboard for home chores, Postal Division office work, meals, groceries, important tasks, reminders, a daily timetable and weekly performance review.
+DayPilot is an offline-first personal and office task dashboard that can be packaged as an Android app with Capacitor. It extends the existing web application: tasks, meals, groceries and their IndexedDB records remain local to the browser or installed app. There is no account, cloud database or task-data upload.
 
-## Data and privacy
-- All tasks, meal plans and groceries are stored locally in IndexedDB on the device.
-- The Android build uses a Capacitor WebView. Its IndexedDB is local to the installed app; it does not sync to GitHub or a cloud database.
-- GitHub is used only to store source code and run the Android build workflow. Your task records are not uploaded to GitHub.
-- Export JSON backups regularly. Clearing app storage or uninstalling the Android app may erase local records. The APK is not a backup service.
+## Current features
 
-## Dashboard modules
-- Task lists for home, office, food and important work.
-- Ready-made templates for common personal tasks and Postal Division administration.
-- Estimated task duration, due date/time, priority and reminders.
-- Daily timetable with a priority-based automatic suggested schedule.
-- Weekly report showing tasks created, completed, pending and completion rate, plus category totals.
-- Meal planning, grocery list and JSON backup/restore.
+- Home, office, food and important task lists; task priority, due date/time, estimated duration, notes, repeat label and completion state.
+- Live clock, day greeting, overdue/pending summaries, daily completion progress, theme toggle and responsive layout.
+- Daily timetable suggestions with editable planning date/hours, priority ordering, fixed/time-locked tasks, overlap warnings, unscheduled-task reporting and confirmation before saving suggestions. Split tasks are preview-only because a task stores one scheduled start time.
+- Meal planner and grocery checklist.
+- Weekly and monthly reports calculated from task timestamps, category totals, daily completion chart and CSV export.
+- JSON backup and restore, task CSV export and confirmed local-data reset.
+- Capacitor Local Notifications for Android reminders, with notification/exact-alarm permission prompts and a test alert.
 
-## Build an Android APK using GitHub
-1. Create a new GitHub repository, for example `daypilot-manager`.
-2. Upload the complete contents of this project to the repository root. Keep the `.github/workflows/android-apk.yml` file and its folders; enable viewing hidden files when uploading, or use GitHub's web editor to create the workflow file.
-3. Open the repository's **Actions** tab and select **Build DayPilot Android APK**.
-4. Select **Run workflow**. A push to `main` that changes app files also starts a build automatically.
-5. When the workflow finishes successfully, open the run and download the **DayPilot-Android-APK** artifact.
-6. Extract the downloaded ZIP and install `app-debug.apk` on your Android phone. Android may ask you to allow installation from that source.
+The timetable engine is deterministic and local (`scheduler.js`). It never edits existing commitments while generating a preview. Applying suggestions writes only the proposed task time/date after confirmation.
 
-## GitHub Pages (optional web version)
-Publish `index.html`, `manifest.json` and `sw.js` from the repository root using Settings → Pages → Deploy from a branch → `main` → `/ (root)`.
+## Architecture and local data
 
-## Important limitations
-- Automatic scheduling is a suggested timetable, not a calendar integration. It orders eligible tasks by priority and due date and uses each task's estimated duration.
-- The current reminder engine is best-effort while the app is open or resumed. Android may suspend WebView timers when the app is closed or in the background. Exact-time background alarms require adding a native Android alarm/notification integration.
-- The weekly report uses task creation and completion timestamps recorded by the app. Imported legacy tasks without timestamps are assigned a fallback creation timestamp during import.
+- `index.html` contains the existing user interface and app logic.
+- `scheduler.js` is the pure scheduling engine, also exercised by Node's built-in test runner.
+- IndexedDB database `DayPilotDB` uses schema version 2 and stores `tasks`, `meals`, `groceries` and `settings`. New task properties are additive; existing records are read without a destructive migration.
+- Capacitor packages the web assets from `www/`. Native notification settings and scheduled alarms are handled by `@capacitor/local-notifications`; task records remain in the WebView's local IndexedDB.
+- `sw.js` caches the web app for offline PWA use. No remote API is required by the app.
 
-## Local development
-Requires Node.js 20 and Java 17 for Android builds.
+Export a JSON backup before reinstalling, clearing Android app storage, or changing devices. Android app data can be removed by uninstalling the app or clearing its storage. Restores replace current tasks, meals and groceries only after a confirmation prompt. Imports are size-limited and validate task records before writing.
 
-```bash
-npm install
+## Development
+
+Requirements: Node.js 22, Java 17 and Android SDK/command-line tools for APK builds.
+
+```sh
+npm ci
+npm test
+npm run build:web
+```
+
+Serve the repository root with a local static HTTP server to run the PWA; IndexedDB and service-worker behavior are not available from every `file://` context.
+
+## Build Android locally
+
+```sh
+npm ci
+npm test
 npm run build:android
 cd android
 ./gradlew assembleDebug
 ```
 
-The debug APK is generated at `android/app/build/outputs/apk/debug/app-debug.apk`.
+`build:android` prepares web assets, creates the Capacitor Android platform if it does not exist, applies the exact-alarm/boot permissions and syncs plugins. The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Generated `www/`, `android/` and Gradle outputs are ignored by Git.
 
+If you already have a generated Android project, use `npm run build:web`, `npx cap sync android`, and `node scripts/patch-android.js` rather than running `cap add` again.
 
-## Native Android alarms (APK)
+## GitHub Actions APK
 
-The Android build uses `@capacitor/local-notifications` to schedule reminders with Android's native notification/alarm service. The web/PWA build continues to use browser notifications while the page is active.
+`.github/workflows/android-apk.yml` runs tests, prepares and syncs Capacitor, builds `assembleDebug`, and uploads `app-debug.apk` as the `DayPilot-Android-APK` artifact. Trigger it with **Actions → Build DayPilot Android APK → Run workflow**, or push matching source changes to `main`. Download the artifact ZIP from the completed workflow run, extract it, and install the APK. Android may require enabling “Install unknown apps” for the app used to open it.
 
-### Android permissions
+### Optional release signing
 
-- Allow DayPilot notifications when Android prompts (Android 13+).
-- Allow **Alarms & reminders / exact alarms** when prompted. On Android 12+ this allows scheduled reminders to be delivered at the selected time.
-- DayPilot creates a `daypilot-reminders` notification channel with the system's default notification sound and vibration. You can adjust channel sound/vibration in Android App info > Notifications.
-- The build script adds `SCHEDULE_EXACT_ALARM` to the generated Android manifest. The Capacitor Local Notifications plugin supplies its native receivers, including reboot handling, when synced.
+The checked-in workflow intentionally builds an unsigned-for-release debug APK; do not commit a keystore or signing credentials. For a signed release build:
 
-### Reminder behavior
+1. Generate a private Android upload keystore locally and keep a protected backup. Base64-encode the keystore and add repository Actions secrets named `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+2. In a release workflow job, decode the keystore to a temporary runner path (for example `$RUNNER_TEMP/daypilot-upload.jks`), pass the path and passwords to Gradle as environment variables, and configure the generated Android app's `signingConfigs.release` from those environment variables. Never print secret values or upload the keystore as an artifact.
+3. Build `assembleRelease` only after confirming the signing configuration and secret access in a protected branch/environment. Remove the temporary keystore in an `if: always()` cleanup step.
 
-- A task reminder is scheduled when the task is saved. Editing, completing, deleting, or importing tasks refreshes the native schedule.
-- Future reminders are restored from the phone's IndexedDB when DayPilot starts. The plugin's Android boot receiver restores scheduled alarms after device restart.
-- The **Test alert** control schedules a native test notification about 15 seconds later.
-- `allowWhileIdle` is enabled to improve delivery during Doze. Android limits these alarms to roughly one per 9 minutes per app while idle, and OEM battery controls may still delay them.
-- These are native scheduled notifications with the phone's notification-channel sound and vibration, not a full-screen alarm-clock interface or a continuously looping ringtone.
-- If the user revokes exact-alarm access, Android can remove exact scheduled alarms. Re-enable it in Android settings and reopen DayPilot to reschedule.
+Secret names and values are not configured in this repository, and the workflow does not currently produce a signed release APK.
 
-### Build
+## Android reminders and limitations
 
-The GitHub Actions workflow builds the APK from the repository. `npm run build:android` installs the Capacitor Android platform, patches the manifest, and syncs the native plugin. Do not commit generated `android/` or `node_modules/` folders; the workflow creates them during CI.
+- Allow DayPilot notifications on Android 13+ and allow **Alarms & reminders** / exact alarms on Android versions that expose this setting. The app can request these permissions and shows native reminder status.
+- Android notification channel sound and vibration are controlled in Android's app-notification settings. Exact alarms may be restricted by Android/OEM policy and battery optimization.
+- The app uses Capacitor Local Notifications. Scheduled notifications are device-local; opening the app synchronizes pending task reminders from IndexedDB. Do not rely on delivery if the user force-stops the app, disables notifications, revokes exact-alarm access, clears app storage or the OS/OEM restricts background execution. Reopen DayPilot after permission or timezone changes to refresh its schedule.
+- The current task repeat field is a descriptive label, not a recurrence generator. Reminders use a single configured date/time per task. Browser/PWA alerts are best-effort while the page is active.
 
-Native alarms are device-local. No cloud service or server is used.
+## Known scope
+
+This repository is a small, single-page offline dashboard, not yet the complete personal operating system described in the product brief. It does not currently include custom office workflows, native file attachments, dependency-aware/recurring task generation, a full calendar with drag-and-drop, habit/goal tracking, nutrition estimates, multiple reminders per task, a full Android alarm/receiver implementation maintained by this app, or comprehensive historical analytics. The reports can only calculate from task records and timestamps currently stored locally; they do not infer missing history or planned-versus-actual time.
